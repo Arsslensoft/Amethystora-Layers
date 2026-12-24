@@ -59,6 +59,11 @@ jobs:
           done < <(git diff --name-only --diff-filter=d "${BASE}" HEAD -- . ':!*.patch')
           exit "${failed}"
 
+      # What the publishing chain may never lose: the module key in one step alone, signatures that name their layer, a
+      # read-only token wherever nothing is published
+      - name: Publishing chain
+        run: bash scripts/test-chain.sh
+
       # The run blocks' shell is left to ShellCheck; the runner labels actionlint does not know yet are in
       # .github/actionlint.yaml
       - name: actionlint

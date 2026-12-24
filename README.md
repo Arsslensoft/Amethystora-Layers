@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/Arsslensoft/Amethystora-Layers/actions/workflows/checks.yml"><img alt="Checks" src="https://github.com/Arsslensoft/Amethystora-Layers/actions/workflows/checks.yml/badge.svg?event=merge_group"></a>
+  <a href="https://github.com/Arsslensoft/Amethystora-Layers/actions/workflows/publish.yml"><img alt="Publish Layers" src="https://github.com/Arsslensoft/Amethystora-Layers/actions/workflows/publish.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/Arsslensoft/Amethystora-Layers/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/Arsslensoft/Amethystora-Layers/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/Arsslensoft/Amethystora-Layers"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/Arsslensoft/Amethystora-Layers/badge"></a>
   <br>
@@ -29,10 +30,48 @@ building it again for every commit.
 > [!NOTE]
 > The move out of the Amethystora repository is under way. Until it is done, Amethystora still builds these itself.
 
+## What is published
+
+| Image on `ghcr.io/arsslensoft` | Made by | One per |
+|---|---|---|
+| `amethystora-layer-packages` | [`kernel.Containerfile`](layers/kernel.Containerfile), then [`packages.Containerfile`](layers/packages.Containerfile): Universal Blue's Silverblue, the kernel, its modules and the packages | flavor: `main`, `nvidia-open`, `nvidia-lts` |
+| `amethystora-layer-packages-dx` | [`packages-dx.Containerfile`](layers/packages-dx.Containerfile), on the packages layer: the developer packages | flavor |
+| `amethystora-layer-assets` | [`assets.Containerfile`](layers/assets.Containerfile): fonts, the GTK theme, emoji lists, the dictionary, and the scripts that install them | build |
+| `amethystora-layers` | [`publish-set.sh`](scripts/publish-set.sh): **the set**, which names the digest of each layer above, all of one build | build |
+
+None of them is an image to run. Amethystora pins the digest of the set and nothing else:
+
+```bash
+skopeo inspect docker://ghcr.io/arsslensoft/amethystora-layers:45 | jq '.Labels["org.amethystora.layers"] | fromjson'
+```
+
+## How it is built
+
+[`plan.sh`](scripts/plan.sh) resolves the base image, the kernel and its modules to digests and checks each against
+Universal Blue's key; [`build.sh`](scripts/build.sh) builds from that plan. [`versions.yml`](versions.yml) says which Fedora
+release, and can hold the kernel back.
+
+- **Pull requests and the merge queue** build every layer with a throwaway module key and publish nothing.
+- **`main`** builds, signs and publishes them every day at 15:00 UTC, and whenever a file a layer is made from changes.
+  The tag `45` moves to the new set last, once every layer is published and checked.
+- **Amethystora** then proposes the new set in a pull request of its own, whose tests decide whether it is taken.
+
+To build a layer on your own machine, as root, with [cosign](https://docs.sigstore.dev), skopeo, jq and podman:
+
+```bash
+scripts/plan.sh > /tmp/plan.json
+sudo scripts/build.sh /tmp/plan.json main      # or assets, nvidia-open, nvidia-lts
+```
+
 ## Signatures
 
 What is published from here is signed with this repository's own [cosign](https://docs.sigstore.dev) key, whose public
-half is [`cosign.pub`](cosign.pub). It is not the key Amethystora's images are signed with.
+half is [`cosign.pub`](cosign.pub). It is not the key Amethystora's images are signed with. Each signature names what it was
+made for in the annotation `org.amethystora.layer`:
+
+```bash
+cosign verify --key cosign.pub -a org.amethystora.layer=amethystora-layers:45 ghcr.io/arsslensoft/amethystora-layers:45
+```
 
 ## Contributing and security
 

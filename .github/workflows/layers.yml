@@ -1,0 +1,68 @@
+name: Layers
+
+# Every layer built and checked for a pull request and in the merge queue, with a throwaway module key, and published
+# nowhere. A change that no layer is made from (the documentation, the other workflows) builds none, and the one check
+# the main ruleset requires, Layers, passes for it.
+
+on:
+  pull_request:
+  merge_group:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed:
+    name: What changed
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    outputs:
+      layers: ${{ steps.changed.outputs.layers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Look for a file a layer is made from
+        id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          files="$(git diff --name-only "$(git merge-base "${BASE}" HEAD)" HEAD)"
+          # publish.yml's paths, and the workflow that runs the build
+          if grep -E '^(build_files|keys|layers|scripts|system_files)/|^versions\.yml$|^\.github/workflows/(build-layers|layers)\.yml$' <<<"${files}"; then
+            echo "layers=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No layer is made from what this changes: nothing to build"
+            echo "layers=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build
+    needs: [changed]
+    if: needs.changed.outputs.layers == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-layers.yml
+
+  # The one check to require
+  layers:
+    name: Layers
+    needs: [changed, build]
+    if: always()
+    runs-on: ubuntu-26.04
+    permissions: {}
+    steps:
+      - name: Every layer was built, or none had to be
+        env:
+          CHANGED: ${{ needs.changed.result }}/${{ needs.changed.outputs.layers }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "What changed: ${CHANGED}. Build: ${BUILD}"
+          [[ "${CHANGED} ${BUILD}" == "success/true success" || "${CHANGED} ${BUILD}" == "success/false skipped" ]]

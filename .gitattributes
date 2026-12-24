@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.der binary
+# The makers' recipes, byte for byte
+build_files/shared/kept-sources/** -text

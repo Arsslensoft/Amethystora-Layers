@@ -21,7 +21,8 @@ auth="$(mktemp -d)"
 trap 'sudo rm -rf "${auth}"' EXIT
 printenv GITHUB_TOKEN | sudo podman login --authfile "${auth}/config.json" ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
 printenv GITHUB_TOKEN | cosign login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
-# The list on descriptor 3: cosign reads the key's password from standard input when there is no terminal
+# The list on descriptor 3, out of the way of what the commands read. The key has no password, which is said to cosign:
+# it would ask for one, or read it from standard input
 while read -r -u 3 name tag; do
     dest="${REGISTRY}/${name}:${tag}"
     for attempt in 1 2 3; do
@@ -31,7 +32,7 @@ while read -r -u 3 name tag; do
     done
     digest="$(sudo cat "${auth}/digest")"
     [[ "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]
-    cosign sign -y --key env://COSIGN_PRIVATE_KEY -a "org.amethystora.layer=${name}:${tag}" "${REGISTRY}/${name}@${digest}"
+    COSIGN_PASSWORD="" cosign sign -y --key env://COSIGN_PRIVATE_KEY -a "org.amethystora.layer=${name}:${tag}" "${REGISTRY}/${name}@${digest}"
     cosign verify --key cosign.pub -a "org.amethystora.layer=${name}:${tag}" "${dest}" >/dev/null
     echo "${digest}" >"${out}/${name}@${tag}"
     echo "::notice::pushed and signed ${dest} (${digest})"

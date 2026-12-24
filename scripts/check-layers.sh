@@ -20,8 +20,12 @@ for layer in packages packages-dx; do
         [[ -s /usr/lib/amethystora-build/tools.list ]] || fail "$1" "no list of the build tools"
         [[ "$(cat /usr/lib/amethystora-build/debranded)" =~ ^[0-9a-f]{64}$ ]] || fail "$1" "no debranding stamp"
         [[ -s /usr/lib/amethystora-build/revision ]] || fail "$1" "no revision"
-        # The sources that travel in the image, xpadneo'"'"'s made again here among them, and no kernel sources beside them
-        [[ "$(ls /usr/src)" == amethystora ]] || fail "$1" "/usr/src holds something else than the source packages"
+        # The sources that travel in the image, xpadneo'"'"'s made again here among them. No kernel sources beside them, but
+        # in the developer layer: bcc recommends kernel-devel, which its tools compile against
+        case "$1:$(ls /usr/src | xargs)" in
+        "$1:amethystora" | "packages-dx:amethystora kernels") ;;
+        *) fail "$1" "/usr/src holds something else than the source packages: $(ls /usr/src | xargs)" ;;
+        esac
         for srpm in xpadneo-kmod xpadneo-kmod-common; do
             compgen -G "/usr/src/amethystora/${srpm}-[0-9]*.src.rpm" >/dev/null || fail "$1" "no source package of ${srpm}"
         done

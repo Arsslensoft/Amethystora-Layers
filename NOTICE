@@ -10,3 +10,9 @@ files of those projects and are modified for Amethystora.
 Amethystora is built from the packages of Fedora Linux. Fedora and the Fedora logo are
 trademarks of Red Hat, Inc. Amethystora is not provided, supported or endorsed by the
 Fedora Project or by Red Hat.
+
+The layers published from here carry programs under many licences, whose texts are in each layer's
+/usr/share/licenses. The source package of everything Fedora built is in Fedora's build system
+(https://koji.fedoraproject.org); the source packages of the others under a licence that asks for the source travel
+in the layer, in /usr/src/amethystora. The credits of what the assets layer is made from, and the changes made to it, are
+in Amethystora's own NOTICE.

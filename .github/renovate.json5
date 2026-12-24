@@ -67,6 +67,49 @@
       ],
       datasourceTemplate: 'docker',
     },
+    // The Sweet commit 11-gtk-theme.sh builds the GTK theme from. Upstream publishes no tags or releases, so the pin is
+    // a commit on master and git-refs advances it
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^build_files/base/11-gtk-theme\\.sh$/',
+      ],
+      matchStrings: [
+        'SWEET_COMMIT="(?<currentDigest>[a-f0-9]{40})"',
+      ],
+      depNameTemplate: 'EliverLara/Sweet',
+      packageNameTemplate: 'https://github.com/EliverLara/Sweet',
+      currentValueTemplate: 'master',
+      datasourceTemplate: 'git-refs',
+    },
+    // The Google Fonts commit 09-fonts.sh downloads the themes' fonts from, each file checked against a SHA-256 pinned
+    // beside it
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^build_files/base/09-fonts\\.sh$/',
+      ],
+      matchStrings: [
+        'GOOGLE_FONTS_COMMIT="(?<currentDigest>[a-f0-9]{40})"',
+      ],
+      depNameTemplate: 'google/fonts',
+      packageNameTemplate: 'https://github.com/google/fonts',
+      currentValueTemplate: 'main',
+      datasourceTemplate: 'git-refs',
+    },
+    // The Starship release 05-override-install.sh installs the shell prompt from. Its digest is the SHA-256 of the
+    // release's .sha256 file, which holds the tarball's: the script checks the tarball through that file
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^build_files/base/05-override-install\\.sh$/',
+      ],
+      matchStrings: [
+        'STARSHIP_TAG="(?<currentValue>v[^"]+)"\\s+STARSHIP_SHA256="(?<currentDigest>[a-f0-9]{64})"',
+      ],
+      depNameTemplate: 'starship/starship',
+      datasourceTemplate: 'github-release-attachments',
+    },
   ],
 
   // Everything Renovate may merge by itself waits three days after its release first, digests included, so that a
@@ -97,6 +140,18 @@
     {
       "matchPackageNames": ["sigstore/cosign-installer"],
       "allowedVersions": "<4"
+    },
+    // Sweet and Google Fonts are pinned with the SHA-256 of what is downloaded, which Renovate cannot work out: their
+    // updates are listed on the Dependency Dashboard rather than opened as pull requests whose build would fail, and
+    // each pin is moved by hand with its sums
+    {
+      "matchDepNames": ["EliverLara/Sweet", "google/fonts"],
+      "dependencyDashboardApproval": true
+    },
+    // The layers' base image has no digest in its Containerfile: plan.sh resolves and checks it for every build
+    {
+      "matchDepNames": ["ghcr.io/ublue-os/silverblue-main"],
+      "enabled": false
     }
   ]
 }

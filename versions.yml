@@ -1,0 +1,9 @@
+# What the layers are built for. Data and nothing else: scripts/plan.sh holds each value to its shape.
+#
+# fedora: the Fedora release of the base image, Universal Blue's kernel modules and the packages. It moves by hand,
+#   once Universal Blue publishes silverblue-main and akmods for the new one, with the signer's Fedora image
+#   (layers/kernel.Containerfile) and the lists of packages.
+# kernel: empty for the newest kernel Universal Blue has modules for, or the full release to stay on
+#   (7.0.12-201.fc45.x86_64) while a newer one is broken.
+fedora: "45"
+kernel: ""

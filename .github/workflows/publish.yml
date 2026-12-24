@@ -1,0 +1,49 @@
+name: Publish Layers
+
+# Every layer built, signed and published from main: once a day, so that Fedora's updates and Universal Blue's new base
+# image and kernel reach Amethystora, and whenever a file a layer is made from changes. Amethystora's own pull request
+# then pins the new set, and its tests decide whether it is taken.
+
+on:
+  schedule:
+    - cron: "0 15 * * *" # Daily, after Universal Blue's build of silverblue-main
+  push:
+    branches: [main]
+    paths:
+      - "build_files/**"
+      - "keys/**"
+      - "layers/**"
+      - "scripts/**"
+      - "system_files/**"
+      - versions.yml
+      - .github/workflows/build-layers.yml
+  workflow_dispatch:
+    inputs:
+      stream:
+        description: "stable, or beta (Fedora's updates-testing)"
+        default: stable
+        type: choice
+        options: [stable, beta]
+
+permissions: {}
+
+# One at a time, and never cut short: a run that is pushing finishes. The tag people follow is then the last one's
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  publish:
+    name: Publish
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/build-layers.yml
+    permissions:
+      contents: read
+      packages: write
+    # The release environment's, by name and no others: the job that has the environment gets their values, and this one,
+    # which cannot have it, only says that they are passed on
+    secrets:
+      AKMODS_PRIVKEY: ${{ secrets.AKMODS_PRIVKEY }}
+      SIGNING_SECRET: ${{ secrets.SIGNING_SECRET }}
+    with:
+      stream: ${{ inputs.stream || 'stable' }}
+      publish: true

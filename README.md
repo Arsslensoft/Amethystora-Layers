@@ -27,9 +27,6 @@ developer packages and the pinned assets (fonts, themes, emoji lists, dictionary
 desktop does, so they are built, signed and published from here, and Amethystora pins each one by digest instead of
 building it again for every commit.
 
-> [!NOTE]
-> The move out of the Amethystora repository is under way. Until it is done, Amethystora still builds these itself.
-
 ## What is published
 
 | Image on `ghcr.io/arsslensoft` | Made by | One per |

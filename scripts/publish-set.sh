@@ -41,7 +41,8 @@ podman push --digestfile "${work}/digest" "localhost/${NAME}:${version}" "${imag
 digest="$(cat "${work}/digest")"
 [[ "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]
 # Signed for the tag people follow: that is what they ask cosign for
-cosign sign -y --key env://COSIGN_PRIVATE_KEY -a "org.amethystora.layer=${NAME}:${follow}" "${image}@${digest}" </dev/null
+# The key has no password, which has to be said: cosign takes /dev/null for a terminal and would ask for it there
+COSIGN_PASSWORD="" cosign sign -y --key env://COSIGN_PRIVATE_KEY -a "org.amethystora.layer=${NAME}:${follow}" "${image}@${digest}"
 cosign verify --key cosign.pub -a "org.amethystora.layer=${NAME}:${follow}" "${image}@${digest}" >/dev/null
 # What a reader gets is what was built
 [[ "$(skopeo inspect --retry-times 3 --no-tags "docker://${image}@${digest}" | jq -cS '.Labels["org.amethystora.layers"] | fromjson')" == "${set_json}" ]]

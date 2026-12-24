@@ -54,6 +54,8 @@ for script in scripts/publish.sh scripts/publish-set.sh; do
     grep -q 'cosign sign .*-a "org.amethystora.layer=' "${script}" || fail "${script} does not sign with the layer's annotation"
     grep -q 'cosign verify .*-a "org.amethystora.layer=' "${script}" || fail "${script} does not verify the layer's annotation"
 done
+# cosign asks a terminal for the key's password unless it is told there is none, and takes /dev/null for a terminal
+! grep -rnE '(^|[^"] )cosign sign(-blob)? ' scripts/publish.sh scripts/publish-set.sh | grep -vE '^[^:]+:[0-9]+: *#' || fail "every cosign sign says COSIGN_PASSWORD, or the publish stops there"
 # The tag people follow moves after the set is signed and verified, never before
 signed="$(grep -n '^cosign verify ' scripts/publish-set.sh | cut -d: -f1)"
 moved="$(grep -n '^skopeo copy ' scripts/publish-set.sh | cut -d: -f1)"

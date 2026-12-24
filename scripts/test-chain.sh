@@ -65,6 +65,7 @@ moved="$(grep -n '^skopeo copy ' scripts/publish-set.sh | cut -d: -f1)"
 build=.github/workflows/build-layers.yml
 ! grep -nE '^\s*[a-z-]+: write' "${build}" .github/workflows/layers.yml || fail "only publish.yml may grant a write permission"
 ! grep -n 'secrets' .github/workflows/layers.yml || fail "layers.yml may pass no secret on"
+! grep -rn 'secrets: inherit' .github/workflows || fail "a workflow passes on the secrets it names, not every one"
 grep -q "^    if: github.ref == 'refs/heads/main'$" .github/workflows/publish.yml || fail "publish.yml must run on main alone"
 [[ "$(grep -c "inputs.publish && github.ref == 'refs/heads/main'" "${build}")" == 4 ]] ||
     fail "${build}: the environment, PUBLISH, the module key and the set must each ask for publish and main"

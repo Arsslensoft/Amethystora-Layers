@@ -15,6 +15,13 @@ on:
         description: "Push, sign and publish the set: publish.yml alone, on main"
         default: false
         type: boolean
+    secrets:
+      AKMODS_PRIVKEY:
+        description: "The kernel module signing key, of the release environment: publish.yml alone passes it"
+        required: false
+      SIGNING_SECRET:
+        description: "The cosign key, of the release environment: publish.yml alone passes it"
+        required: false
 
 permissions: {}
 

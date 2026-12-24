@@ -13,6 +13,7 @@ out="${1:?a folder for the digests}"
 LAYERS_BUILT="${LAYERS_BUILT:-/tmp/amethystora-layers-built}"
 REGISTRY=ghcr.io/arsslensoft
 mkdir -p "${out}"
+[[ -n "${COSIGN_PRIVATE_KEY:-}" ]] || { echo "::error::SIGNING_SECRET secret missing: no layer is published unsigned" >&2; exit 1; }
 [[ -s "${LAYERS_BUILT}" ]] || { echo "publish: nothing was built" >&2; exit 1; }
 
 # The images are root's, and so is the login that pushes them; cosign's is the runner's own

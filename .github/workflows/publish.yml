@@ -39,8 +39,11 @@ jobs:
     permissions:
       contents: read
       packages: write
-    # The release environment's secrets reach a called workflow's job only when its caller inherits
-    secrets: inherit
+    # The release environment's, by name and no others: the job that has the environment gets their values, and this one,
+    # which cannot have it, only says that they are passed on
+    secrets:
+      AKMODS_PRIVKEY: ${{ secrets.AKMODS_PRIVKEY }}
+      SIGNING_SECRET: ${{ secrets.SIGNING_SECRET }}
     with:
       stream: ${{ inputs.stream || 'stable' }}
       publish: true

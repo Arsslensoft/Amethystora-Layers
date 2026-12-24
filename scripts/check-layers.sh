@@ -20,6 +20,11 @@ for layer in packages packages-dx; do
         [[ -s /usr/lib/amethystora-build/tools.list ]] || fail "$1" "no list of the build tools"
         [[ "$(cat /usr/lib/amethystora-build/debranded)" =~ ^[0-9a-f]{64}$ ]] || fail "$1" "no debranding stamp"
         [[ -s /usr/lib/amethystora-build/revision ]] || fail "$1" "no revision"
+        # The sources that travel in the image, xpadneo'"'"'s made again here among them, and no kernel sources beside them
+        [[ "$(ls /usr/src)" == amethystora ]] || fail "$1" "/usr/src holds something else than the source packages"
+        for srpm in xpadneo-kmod xpadneo-kmod-common; do
+            compgen -G "/usr/src/amethystora/${srpm}-[0-9]*.src.rpm" >/dev/null || fail "$1" "no source package of ${srpm}"
+        done
         # The accounts whose numbers may never move (kernel.Containerfile)
         [[ "$(id -u amethystora-vault):$(id -u amethystora-vault-net)" == 956:957 ]] || fail "$1" "the Vault'"'"'s users have other numbers"
         [[ -z "$(ls -A /run/secrets 2>/dev/null)" ]] || fail "$1" "a secret is in the layer"

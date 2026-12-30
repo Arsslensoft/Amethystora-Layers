@@ -3,3 +3,5 @@
 *.der binary
 # The makers' recipes, byte for byte
 build_files/shared/kept-sources/** -text
+# A context line of a patch that is empty is a space
+*.patch -whitespace

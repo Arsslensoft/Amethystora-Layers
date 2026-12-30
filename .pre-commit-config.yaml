@@ -8,5 +8,5 @@ repos:
         - id: end-of-file-fixer
           exclude: ^build_files/shared/kept-sources/.*$
         - id: trailing-whitespace
-          # The makers' recipes of kept-sources are theirs, byte for byte
-          exclude: ^build_files/shared/kept-sources/.*$
+          # The makers' recipes of kept-sources are theirs, byte for byte, and an empty line of a patch is a space
+          exclude: ^build_files/shared/kept-sources/.*$|\.patch$

@@ -15,6 +15,19 @@ export PATH="/tmp/scripts/helpers:$PATH"
 
 /ctx/build_files/base/05-override-install.sh
 
+# GNOME's portal as 04-build-portal.sh patched it, with its source package, where source-manifest.sh looks for it. Nothing
+# is there when the patch no longer applies. Only over the same version: a base image with a newer one keeps its own
+for package in /portal/xdg-desktop-portal-gnome-*.x86_64.rpm; do
+    [[ -e "${package}" ]] || continue
+    if [[ "$(rpm -qp --queryformat '%{VERSION}' "${package}")" == "$(rpm -q --queryformat '%{VERSION}' xdg-desktop-portal-gnome)" ]]; then
+        dnf5 -y install "${package}"
+        install -Dpm0644 -t /usr/src/amethystora /portal/*.src.rpm
+        [[ "$(rpm -q --queryformat '%{VENDOR}' xdg-desktop-portal-gnome)" == Amethystora ]]
+    else
+        echo "::warning title=Portal::the image has $(rpm -q xdg-desktop-portal-gnome), not the version ${package##*/} was built from: it stays without the patch"
+    fi
+done
+
 # The tools the image's build uses and does not ship: glib-compile-resources and gresource (glib2-devel, for the
 # extensions' schemas, the login screen and GNOME Tour) and msgfmt (gettext, for the translations). Installed here
 # once rather than in and out by each script; Amethystora's build.sh takes exactly what this added out again (tools.list)

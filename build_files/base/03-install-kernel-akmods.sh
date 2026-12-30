@@ -67,9 +67,10 @@ fi
 # Xbox controllers: xpadneo over Bluetooth (rumble, battery, the right mappings), and xone for Microsoft's
 # wireless adapter and the headsets on it; wired ones are the kernel's own xpad. Built for this kernel and
 # signed with Universal Blue's key, like v4l2loopback. The tarball also carries wl and openrazer, which stay
-# out on purpose.
+# out on purpose. xpadneo's common files are the package xpadneo since 0.10.6, which Universal Blue takes from Terra;
+# xpadneo-akmod-modules beside it would only load the driver at every boot, controller or not, and stays out too.
 dnf5 -y install \
-    /tmp/akmods/kmods/kmod-xpadneo-*.rpm /tmp/akmods/common/xpadneo-kmod-common-*.rpm \
+    /tmp/akmods/kmods/kmod-xpadneo-*.rpm /tmp/akmods/common/xpadneo-[0-9]*.rpm \
     /tmp/akmods/kmods/kmod-xone-*.rpm /tmp/akmods/common/xone-kmod-common-*.rpm
 # xone's common package carries Microsoft's firmware for the adapter, which no licence lets anyone pass on, under
 # the names an older xone asked for: `ame apps xbox-adapter on` fetches it from Microsoft on the machine instead.
@@ -112,7 +113,7 @@ modinfo "${EVDI_KO}" >/dev/null ||
 # installed. A release with no recipe there is fetched from its maker as any other
 SOURCES_DIR=/usr/src/amethystora
 XPADNEO_SHA256=084c1ef57b4567c54cb4e4c01c9ae47b180c59a001457ad1e0ed574fdd09b59b # xpadneo-0.10.5.tar.gz
-for package in kmod-xpadneo xpadneo-kmod-common; do
+for package in kmod-xpadneo xpadneo; do
     release="$(rpm -q --queryformat '%{VERSION}-%{RELEASE}' "${package}")"
     # The module's own is named by its akmod: kmod-NAME is built from NAME-kmod
     name="${package/#kmod-xpadneo/xpadneo-kmod}"

@@ -26,7 +26,7 @@ for layer in packages packages-dx; do
         "$1:amethystora" | "packages-dx:amethystora kernels") ;;
         *) fail "$1" "/usr/src holds something else than the source packages: $(ls /usr/src | xargs)" ;;
         esac
-        for srpm in xpadneo-kmod xpadneo-kmod-common; do
+        for srpm in xpadneo-kmod xpadneo; do
             compgen -G "/usr/src/amethystora/${srpm}-[0-9]*.src.rpm" >/dev/null || fail "$1" "no source package of ${srpm}"
         done
         # The accounts whose numbers may never move (kernel.Containerfile)

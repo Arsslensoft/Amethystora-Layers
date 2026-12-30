@@ -31,6 +31,12 @@ dnf5 -y install \
     /tmp/kernel-rpms/kernel-core-*.rpm \
     /tmp/kernel-rpms/kernel-modules-*.rpm
 
+# What the base image's kernel leaves behind when Universal Blue's modules are for a newer one: its initramfs and depmod's
+# lists, which no package owns. An image with two folders here has two kernels to rpm-ostree and to 19-initramfs.sh.
+for modules in /usr/lib/modules/*; do
+    [[ "${modules##*/}" == "$(rpm -q kernel-core --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}')" ]] || rm -rf "${modules}"
+done
+
 # TODO: Figure out why akmods cache is pulling in akmods/kernel-devel
 dnf5 -y install \
     /tmp/kernel-rpms/kernel-devel-*.rpm
@@ -67,9 +73,10 @@ fi
 # Xbox controllers: xpadneo over Bluetooth (rumble, battery, the right mappings), and xone for Microsoft's
 # wireless adapter and the headsets on it; wired ones are the kernel's own xpad. Built for this kernel and
 # signed with Universal Blue's key, like v4l2loopback. The tarball also carries wl and openrazer, which stay
-# out on purpose.
+# out on purpose. xpadneo's common files are the package xpadneo since 0.10.6, which Universal Blue takes from Terra;
+# xpadneo-akmod-modules beside it would only load the driver at every boot, controller or not, and stays out too.
 dnf5 -y install \
-    /tmp/akmods/kmods/kmod-xpadneo-*.rpm /tmp/akmods/common/xpadneo-kmod-common-*.rpm \
+    /tmp/akmods/kmods/kmod-xpadneo-*.rpm /tmp/akmods/common/xpadneo-[0-9]*.rpm \
     /tmp/akmods/kmods/kmod-xone-*.rpm /tmp/akmods/common/xone-kmod-common-*.rpm
 # xone's common package carries Microsoft's firmware for the adapter, which no licence lets anyone pass on, under
 # the names an older xone asked for: `ame apps xbox-adapter on` fetches it from Microsoft on the machine instead.
@@ -112,7 +119,7 @@ modinfo "${EVDI_KO}" >/dev/null ||
 # installed. A release with no recipe there is fetched from its maker as any other
 SOURCES_DIR=/usr/src/amethystora
 XPADNEO_SHA256=084c1ef57b4567c54cb4e4c01c9ae47b180c59a001457ad1e0ed574fdd09b59b # xpadneo-0.10.5.tar.gz
-for package in kmod-xpadneo xpadneo-kmod-common; do
+for package in kmod-xpadneo xpadneo; do
     release="$(rpm -q --queryformat '%{VERSION}-%{RELEASE}' "${package}")"
     # The module's own is named by its akmod: kmod-NAME is built from NAME-kmod
     name="${package/#kmod-xpadneo/xpadneo-kmod}"

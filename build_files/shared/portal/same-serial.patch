@@ -1,0 +1,45 @@
+--- a/src/displaystatetracker.c
++++ b/src/displaystatetracker.c
+@@ -61,6 +61,7 @@
+   int number;
+   char *connector;
+   char *match_string;
++  gboolean ambiguous;
+   char *display_name;
+ } Monitor;
+ 
+@@ -337,6 +338,34 @@
+     }
+ 
+     sorted_monitors = g_list_concat (sorted_monitors_builtin, sorted_monitors);
++
++    /* Two monitors of the same model may carry the same serial number: only
++     * the connector tells them apart then, or the first would be restored for
++     * either */
++    for (item = sorted_monitors; item != NULL; item = item->next)
++      {
++        GList *other;
++
++        monitor = item->data;
++        for (other = item->next; other != NULL; other = other->next)
++          {
++            Monitor *twin = other->data;
++
++            if (g_strcmp0 (monitor->match_string, twin->match_string) == 0)
++              monitor->ambiguous = twin->ambiguous = TRUE;
++          }
++      }
++    for (item = sorted_monitors; item != NULL; item = item->next)
++      {
++        monitor = item->data;
++        if (monitor->ambiguous)
++          {
++            g_autofree char *match_string = g_steal_pointer (&monitor->match_string);
++
++            monitor->match_string = g_strdup_printf ("%s:%s", match_string, monitor->connector);
++          }
++      }
++
+     for (item = sorted_monitors; item != NULL; item = item->next)
+       {
+         monitor = item->data;

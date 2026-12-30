@@ -31,6 +31,12 @@ dnf5 -y install \
     /tmp/kernel-rpms/kernel-core-*.rpm \
     /tmp/kernel-rpms/kernel-modules-*.rpm
 
+# What the base image's kernel leaves behind when Universal Blue's modules are for a newer one: its initramfs and depmod's
+# lists, which no package owns. An image with two folders here has two kernels to rpm-ostree and to 19-initramfs.sh.
+for modules in /usr/lib/modules/*; do
+    [[ "${modules##*/}" == "$(rpm -q kernel-core --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}')" ]] || rm -rf "${modules}"
+done
+
 # TODO: Figure out why akmods cache is pulling in akmods/kernel-devel
 dnf5 -y install \
     /tmp/kernel-rpms/kernel-devel-*.rpm

@@ -17,6 +17,8 @@ source /ctx/build_files/shared/copr-helpers.sh
 
 # Base packages from Fedora repos - common to all versions
 FEDORA_PACKAGES=(
+    # A file that leaves a safe room is an encrypted .7z (ame security safe-room)
+    7zip
     # The interface and monospace fonts of the themes that Fedora packages (each theme's font.theme and mono.theme,
     # ame desktop font and mono-font): Comfortaa, Rubik, IBM Plex Mono and Sans, Geist and Geist Mono, Fira Code,
     # Nunito and Work Sans here, Inter and JetBrains Mono below. The others come from Google Fonts, pinned, in

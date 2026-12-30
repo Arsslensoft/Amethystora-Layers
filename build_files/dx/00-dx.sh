@@ -10,7 +10,6 @@ source /ctx/build_files/shared/copr-helpers.sh
 
 # DX packages from Fedora repos - common to all versions
 FEDORA_PACKAGES=(
-    7zip
     android-tools
     bcc
     bpftop

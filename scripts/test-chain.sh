@@ -50,12 +50,21 @@ grep -qF 'modinfo -F vermagic' <<<"${unpack}" || fail "the unpack step of 03-sig
 ! grep -ln 'AKMODS_PRIVKEY' layers/packages* layers/assets.Containerfile || fail "only the kernel layer's signer may mount the key"
 
 # A layer's signature carries its name and tag, and is verified with them
-for script in scripts/publish.sh scripts/publish-set.sh; do
-    grep -q 'cosign sign .*-a "org.amethystora.layer=' "${script}" || fail "${script} does not sign with the layer's annotation"
-    grep -q 'cosign verify .*-a "org.amethystora.layer=' "${script}" || fail "${script} does not verify the layer's annotation"
+publish=scripts/publish-set.sh
+for named in 'org.amethystora.layer=${name}:${tag}' 'org.amethystora.layer=${NAME}:${follow}'; do
+    grep -qF 'cosign sign -y --key env://COSIGN_PRIVATE_KEY -a "'"${named}"'"' "${publish}" || fail "${publish} does not sign for ${named}"
+    grep -qF 'cosign verify --key cosign.pub -a "'"${named}"'"' "${publish}" || fail "${publish} does not verify ${named}"
 done
+# The signing key is only where nothing was built: the job that builds the layers runs third-party packages' scripts and
+# actions, which could read whatever its machine holds
+! grep -nE 'cosign|COSIGN|SIGNING' scripts/publish.sh scripts/build.sh | grep -vE '^[^:]+:[0-9]+: *#' || fail "what runs beside the layers' build may not sign"
+job() { awk -v job="  $1:" '$0 == job {on = 1; next} on && /^  [a-z]/ {exit} on' .github/workflows/build-layers.yml | grep -vE '^ *#'; }
+! job layers | grep -nE 'SIGNING_SECRET|COSIGN' || fail "build-layers.yml: the layers' job may not hold the signing key"
+grep -q 'secrets.SIGNING_SECRET' <<<"$(job set)" || fail "build-layers.yml: the set's job must sign"
+! job set | grep -nE 'scripts/build\.sh|AKMODS' || fail "build-layers.yml: the job with the signing key may build no layer"
+[[ "$(grep -c 'secrets\.SIGNING_SECRET' .github/workflows/build-layers.yml)" == 1 ]] || fail "build-layers.yml: one step alone reads the signing key"
 # cosign asks a terminal for the key's password unless it is told there is none, and takes /dev/null for a terminal
-! grep -rnE '(^|[^"] )cosign sign(-blob)? ' scripts/publish.sh scripts/publish-set.sh | grep -vE '^[^:]+:[0-9]+: *#' || fail "every cosign sign says COSIGN_PASSWORD, or the publish stops there"
+! grep -HnE '(^|[^"] )cosign sign(-blob)? ' scripts/publish-set.sh | grep -vE '^[^:]+:[0-9]+: *#' || fail "every cosign sign says COSIGN_PASSWORD, or the publish stops there"
 # The tag people follow moves after the set is signed and verified, never before
 signed="$(grep -n '^cosign verify ' scripts/publish-set.sh | cut -d: -f1)"
 moved="$(grep -n '^skopeo copy ' scripts/publish-set.sh | cut -d: -f1)"

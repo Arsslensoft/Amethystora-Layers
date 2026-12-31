@@ -63,7 +63,7 @@ jobs:
     needs: [plan]
     runs-on: ubuntu-26.04
     timeout-minutes: 120
-    # The keys are the release environment's, which admits main alone: a branch that sets publish in its own copy of
+    # The module key is the release environment's, which admits main alone: a branch that sets publish in its own copy of
     # the callers still gets none
     environment: ${{ inputs.publish && github.ref == 'refs/heads/main' && 'release' || '' }}
     strategy:
@@ -105,21 +105,11 @@ jobs:
           sudo env AKMODS_PRIVKEY_FILE="${key_file}" LAYERS_BUILT="${RUNNER_TEMP}/built" \
             scripts/build.sh "${RUNNER_TEMP}/plan.json" "${WHAT}"
 
-      - name: Install Cosign
-        if: env.PUBLISH == 'true'
-        id: cosign
-        continue-on-error: true
-        uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
-      - name: Install Cosign, again
-        if: env.PUBLISH == 'true' && steps.cosign.outcome == 'failure'
-        uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
-
-      - name: Push and sign
+      # Signed by the set's job, on a machine that has run no package's scripts: this one's could read a key it holds
+      - name: Push
         if: env.PUBLISH == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
-          COSIGN_EXPERIMENTAL: "false"
         run: LAYERS_BUILT="${RUNNER_TEMP}/built" scripts/publish.sh "${RUNNER_TEMP}/digests"
 
       - name: Keep the digests
@@ -131,7 +121,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Only once every layer is published: the tag Amethystora follows never points at half a build
+  # Only once every layer is pushed: the tag Amethystora follows never points at half a build. The one job with the signing
+  # key, and it builds no layer: it signs each by digest, then the set
   set:
     name: Set
     needs: [plan, layers]
@@ -157,7 +148,7 @@ jobs:
           path: ${{ runner.temp }}/digests
           merge-multiple: true
 
-      - name: Publish the set
+      - name: Sign the layers and publish the set
         env:
           PLAN: ${{ needs.plan.outputs.plan }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

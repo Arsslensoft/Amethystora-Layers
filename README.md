@@ -50,7 +50,8 @@ release, and can hold the kernel back.
 
 - **Pull requests and the merge queue** build every layer with a throwaway module key and publish nothing.
 - **`main`** builds, signs and publishes them every day at 15:00 UTC, and whenever a file a layer is made from changes.
-  The tag `45` moves to the new set last, once every layer is published and checked.
+  The signing key is only in the job that makes the set, which builds nothing: what a build runs cannot read it. The tag
+  `45` moves to the new set last, once every layer is signed and checked.
 - **Amethystora** then proposes the new set in a pull request of its own, whose tests decide whether it is taken.
 
 To build a layer on your own machine, as root, with [cosign](https://docs.sigstore.dev), skopeo, jq and podman:
